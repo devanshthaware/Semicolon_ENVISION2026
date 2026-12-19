@@ -1,0 +1,10 @@
+{
+  "rows": 1250748,
+  "airports": 2817,
+  "months": 444,
+  "date_min": "1990-01-01 00:00:00",
+  "date_max": "2026-12-01 00:00:00",
+  "reported_strike_total_in_panel": 363314,
+  "zero_report_airport_months": 1163897,
+  "note": "Zero means no report in the collected FAA dataset; not confirmed absence of a strike."
+}

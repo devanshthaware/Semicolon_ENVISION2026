@@ -1,0 +1,22 @@
+{
+  "generated_at_utc": "2026-12-19T10:31:15.139747+00:00",
+  "faa": {
+    "raw_rows": 363315,
+    "clean_rows": 363315,
+    "columns": 106,
+    "exact_duplicate_rows_removed": 0,
+    "rows_with_repeated_incident_id_for_review": 16,
+    "missing_cells_after_cleaning": 9179395,
+    "date_min": "1990-01-02 00:00:00",
+    "date_max": "2026-12-11 00:00:00",
+    "invalid_or_missing_dates": 0
+  },
+  "ourairports": {
+    "raw_rows": 86582,
+    "clean_rows": 86582,
+    "columns": 21,
+    "duplicate_ident_rows_for_review": 0,
+    "valid_coordinate_rows": 86582,
+    "missing_cells_after_cleaning": 522143
+  }
+}

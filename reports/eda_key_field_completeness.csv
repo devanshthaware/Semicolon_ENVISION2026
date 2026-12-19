@@ -1,0 +1,4 @@
+field,missing_count,missing_pct
+AIRPORT_ID,1,0.0
+INCIDENT_DATE_PARSED,0,0.0
+SPECIES_CLEAN,0,0.0

@@ -1,0 +1,22 @@
+dataset,column,missing_count,missing_percentage,dtype
+OurAirports Airport Metadata,home_link,81765,94.44,string
+OurAirports Airport Metadata,iata_code,77530,89.55,string
+OurAirports Airport Metadata,icao_code,75810,87.56,string
+OurAirports Airport Metadata,wikipedia_link,69800,80.62,string
+OurAirports Airport Metadata,keywords,64567,74.57,string
+OurAirports Airport Metadata,local_code,50369,58.17,string
+OurAirports Airport Metadata,gps_code,42092,48.62,string
+OurAirports Airport Metadata,continent,39995,46.19,string
+OurAirports Airport Metadata,elevation_ft,15093,17.43,float64
+OurAirports Airport Metadata,municipality,4819,5.57,string
+OurAirports Airport Metadata,iso_country,303,0.35,string
+OurAirports Airport Metadata,COORDINATES_VALID,0,0.0,bool
+OurAirports Airport Metadata,DUPLICATE_IDENT,0,0.0,bool
+OurAirports Airport Metadata,id,0,0.0,int64
+OurAirports Airport Metadata,ident,0,0.0,string
+OurAirports Airport Metadata,iso_region,0,0.0,string
+OurAirports Airport Metadata,latitude_deg,0,0.0,float64
+OurAirports Airport Metadata,longitude_deg,0,0.0,float64
+OurAirports Airport Metadata,name,0,0.0,string
+OurAirports Airport Metadata,scheduled_service,0,0.0,string
+OurAirports Airport Metadata,type,0,0.0,string
