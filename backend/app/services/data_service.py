@@ -30,6 +30,7 @@ class DataService:
         self.seasonal_counts: list[dict[str, Any]] = []
         self.top_species: list[dict[str, Any]] = []
         self.overview_metrics: dict[str, Any] = {}
+        self.monthly_panel_totals: list[dict[str, Any]] = []
         self.available_reports: list[str] = []
         self.ready: bool = False
         self.errors: list[str] = []
@@ -82,6 +83,13 @@ class DataService:
 
         self.panel_df = df
         self._build_airport_summary(df)
+        self.monthly_panel_totals = (
+            df.groupby("MONTH_KEY", as_index=False)["REPORTED_STRIKE_COUNT"]
+            .sum()
+            .sort_values("MONTH_KEY")
+            .rename(columns={"MONTH_KEY": "month", "REPORTED_STRIKE_COUNT": "reported_strikes"})
+            .to_dict(orient="records")
+        )
         self.ready = True
         logger.info(
             "DataService ready: %d panel rows, %d airports",
@@ -278,13 +286,6 @@ class DataService:
         return self.panel_df.loc[mask].copy()
 
     def get_monthly_panel_totals(self, limit: int = 36) -> list[dict[str, Any]]:
-        if self.panel_df is None:
+        if not self.monthly_panel_totals:
             return []
-        grp = (
-            self.panel_df.groupby("MONTH_KEY", as_index=False)["REPORTED_STRIKE_COUNT"]
-            .sum()
-            .sort_values("MONTH_KEY")
-            .tail(limit)
-            .rename(columns={"MONTH_KEY": "month", "REPORTED_STRIKE_COUNT": "reported_strikes"})
-        )
-        return grp.to_dict(orient="records")
+        return self.monthly_panel_totals[-limit:]
