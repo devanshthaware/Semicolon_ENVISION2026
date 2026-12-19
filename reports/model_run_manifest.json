@@ -1,0 +1,22 @@
+{
+  "project": "AeroGuard AI",
+  "generated_utc": "2026-12-19T22:43:00.967019+00:00",
+  "input_files": {
+    "strike_records": "c:\\Devansh\\Cooking\\Semicolon_ENVISION2026\\data\\processed\\cleaned_faa_strikes.csv",
+    "airport_monthly": "c:\\Devansh\\Cooking\\Semicolon_ENVISION2026\\data\\processed\\airport_monthly_dataset.csv"
+  },
+  "available_artifacts": {
+    "risk": true,
+    "forecast": true,
+    "severity": true,
+    "hotspots": true
+  },
+  "interpretation_notes": [
+    "FAA wildlife strike records are reported events; missing records do not establish absence of strikes.",
+    "Strike counts are not collision probabilities; exposure denominators are needed for rates.",
+    "Forecasts describe reported count trends, not causal or operational guarantees.",
+    "Geographic clusters are exploratory and depend on coordinate quality and DBSCAN settings.",
+    "Severity predictions depend on the recorded target definition and leakage exclusions.",
+    "Model metrics are comparable only within the same task and validation design."
+  ]
+}

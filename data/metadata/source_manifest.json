@@ -1,0 +1,30 @@
+{
+  "faa_wildlife_strikes": {
+    "dataset_key": "faa_wildlife_strikes",
+    "publisher": "Federal Aviation Administration",
+    "source_url": "https://wildlife.faa.gov/assets/database_excel.zip",
+    "local_file": "data\\raw\\faa_wildlife_strikes.zip",
+    "collection_method": "Direct download of official FAA ZIP archive",
+    "downloaded_at_utc": "2026-12-19T10:23:16.135011+00:00",
+    "last_verified_at_utc": "2026-12-19T10:31:15.437686+00:00",
+    "file_size_bytes": 134683034,
+    "sha256": "fec3aeb9b2fb0b87c15c87a21c6821bbe28e54994bfa22fa799e358082e038f2",
+    "reused_cached_file": false,
+    "terms_or_license": "Use the official FAA source guidance and applicable terms; dataset consists of reported US wildlife strikes.",
+    "notes": "Extracted workbook: Public.xlsx; worksheet: Sheet1. Reporting is incomplete/voluntary."
+  },
+  "ourairports_airports": {
+    "dataset_key": "ourairports_airports",
+    "publisher": "OurAirports / davidmegginson/ourairports-data",
+    "source_url": "https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv",
+    "local_file": "data\\raw\\ourairports_airports.csv",
+    "collection_method": "Direct CSV download from publisher's linked repository",
+    "downloaded_at_utc": "2026-12-19T10:30:49.510333+00:00",
+    "last_verified_at_utc": "2026-12-19T10:31:15.595860+00:00",
+    "file_size_bytes": 12790649,
+    "sha256": "d8a9cee539e81664fd926483579c010b4d0f861da198e9b13f66f2938a931f89",
+    "reused_cached_file": false,
+    "terms_or_license": "OurAirports states the data is public domain; it comes without a guarantee of accuracy or fitness for use.",
+    "notes": "Airport metadata only; verify identifiers and coordinates before operational interpretation."
+  }
+}

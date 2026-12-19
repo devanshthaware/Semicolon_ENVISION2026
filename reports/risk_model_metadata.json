@@ -1,0 +1,33 @@
+{
+  "model_name": "Random Forest",
+  "feature_columns": [
+    "YEAR",
+    "MONTH",
+    "QUARTER",
+    "SEASON",
+    "MONTH_SIN",
+    "MONTH_COS",
+    "LATITUDE",
+    "LONGITUDE",
+    "LAG_1M_REPORTED_STRIKES",
+    "LAG_3M_REPORTED_STRIKES",
+    "ROLLING_3M_MEAN_PRIOR",
+    "ROLLING_12M_MEAN_PRIOR"
+  ],
+  "target_column": "NEXT_MONTH_STRIKES",
+  "target_definition": "Next consecutive calendar month's reported strike count, grouped by AIRPORT_ID",
+  "risk_threshold_positive_median": 1.0,
+  "risk_label_rules": {
+    "Low": "next-month reported strike count == 0",
+    "Medium": "0 < next-month reported strike count < training positive median",
+    "High": "next-month reported strike count >= training positive median"
+  },
+  "train_end_exclusive": "2019-07-01",
+  "test_start": "2019-07-01",
+  "limitations": [
+    "Labels represent reported strike counts, not collision probabilities.",
+    "FAA wildlife strike records may be underreported.",
+    "No aircraft movement exposure denominator is included.",
+    "Risk thresholds are relative to this training dataset and are not regulatory thresholds."
+  ]
+}

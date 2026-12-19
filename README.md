@@ -1,83 +1,102 @@
-# AeroGuard AI — PS08 Datathon Notebooks
+# AeroGuard AI — PS08 Airport Wildlife Intelligence Platform
 
-This package contains three sequential Jupyter notebooks for **Round 1 (data collection, cleaning, EDA)** and **Round 2 (visualization)**.
+AeroGuard AI is a data-driven airport wildlife-strike analytics and decision-support platform built on the executed research notebooks (`01`–`09`), processed FAA/OurAirports datasets, and trained scikit-learn pipelines in this repository.
 
-## Notebooks
+> **Positioning:** AeroGuard AI is a historical-data-driven research and decision-support prototype. It is **not** a real-time bird detection system, live airport surveillance system, or calibrated collision-probability calculator.
 
-1. `notebooks/01_Data_Collection_and_Cleaning.ipynb`
-   - Collects the FAA wildlife strike workbook and OurAirports metadata directly from their source URLs.
-   - Preserves original source files in `data/raw/`.
-   - Inspects schemas, standardizes/validates fields, flags duplicates and missing values, and writes cleaned copies.
-   - Has an optional NASA POWER monthly weather collection section, disabled by default.
+---
 
-2. `notebooks/02_EDA_and_Feature_Engineering.ipynb`
-   - Profiles data coverage and missingness.
-   - Analyzes airport, time, species, damage and flight-phase patterns.
-   - Creates an airport-month panel and strictly prior-period lag/rolling features.
-   - Documents that zero means no report in the collected FAA dataset, not confirmed absence of a strike.
+## Architecture
 
-3. `notebooks/03_Data_Visualization.ipynb`
-   - Creates interactive Plotly charts and a geographic airport map.
-   - Exports charts as HTML to `reports/visualizations/`.
+- **Backend (`backend/`):** Python FastAPI + Pydantic + scikit-learn (`1.9.0`) + joblib (`1.5.3`) serving read-only processed datasets, report artifacts, and controlled ML inference on `http://127.0.0.1:8000` (OpenAPI docs at `/docs`).
+- **Frontend (`frontend/`):** Next.js App Router + TypeScript + Tailwind CSS + Recharts + Leaflet (`http://127.0.0.1:3000`).
+- **Research Notebooks (`notebooks/`):** Sequential notebooks `01` through `09` (preserved unchanged).
 
-## Environment setup
+---
 
-Recommended: Python 3.10 or newer.
+## Prerequisites
 
-```bash
-python -m venv .venv
-```
+- **Python:** 3.10+ (tested on Python 3.14.6 with `scikit-learn==1.9.0`)
+- **Node.js:** 20+ and npm (tested on Node `v26.1.0`, npm `11.13.0`)
 
-Windows PowerShell:
+---
+
+## Backend Setup & Run
 
 ```powershell
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+# 1. Install backend dependencies
+pip install -r backend/requirements.txt
+
+# 2. Configure environment variables (optional; defaults work locally)
+Copy-Item backend/.env.example backend/.env
+
+# 3. Start FastAPI server (from repository root)
+$env:PYTHONPATH="backend"
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-macOS/Linux:
+- Health check: `http://127.0.0.1:8000/health`
+- Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`
 
-```bash
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+### Backend Tests (Pytest + ML Pipeline Parity)
+
+```powershell
+$env:PYTHONPATH="backend"
+python -m pytest backend/app/tests/test_api.py -v
 ```
 
-Start Jupyter:
+---
 
-```bash
-jupyter lab
+## Frontend Setup & Run
+
+```powershell
+cd frontend
+npm install
+
+# Configure backend URL
+Copy-Item .env.example .env.local
+
+# Development server
+npm run dev
+
+# Production build & start
+npm run build
+npm run start
 ```
 
-Run the notebooks in order: **01 → 02 → 03**. Run every cell from top to bottom.
+Open `http://127.0.0.1:3000` in your browser.
 
-## Important configuration
+---
 
-- Notebook 01 has `FORCE_DOWNLOAD = False`. Set it to `True` to intentionally refresh cached downloads.
-- NASA POWER weather collection is optional and is disabled by default (`COLLECT_NASA_WEATHER = False`). Enable it only after the primary FAA collection succeeds.
-- If the FAA workbook format changes, inspect `reports/faa_workbook_sheet_inspection.csv` and adjust the worksheet/header selection explicitly.
-- The collection code uses source-published URLs and does not rely on Kaggle.
+## Environment Variables
 
-## Data sources and limitations
+### Backend (`backend/.env.example`)
+- `AEROGUARD_ENV`: `development` | `production`
+- `AEROGUARD_PROJECT_ROOT`: Path to repository root (`..` from `backend/`)
+- `AEROGUARD_CORS_ORIGINS`: Comma-separated allowed origins (default: `http://localhost:3000,http://127.0.0.1:3000`)
+- `AEROGUARD_LOAD_RISK_MODEL`: `true` | `false`
+- `AEROGUARD_LOAD_SEVERITY_MODEL`: `true` | `false`
+- `AEROGUARD_LOG_LEVEL`: `INFO`
 
-- FAA Wildlife Strike Database: <https://wildlife.faa.gov/assets/database_excel.zip>
-- FAA field dictionary: <https://wildlife.faa.gov/assets/fieldlist.pdf>
-- FAA wildlife hazard page: <https://www.faa.gov/airports/airport_safety/wildlife>
-- OurAirports data: <https://ourairports.com/data/>
-- OurAirports data dictionary: <https://ourairports.com/help/data-dictionary.html>
-- NASA POWER monthly API: <https://power.larc.nasa.gov/docs/services/api/temporal/monthly/>
-- NASA POWER parameter dictionary: <https://power.larc.nasa.gov/docs/tutorials/parameters/>
+### Frontend (`frontend/.env.example`)
+- `NEXT_PUBLIC_API_BASE_URL`: Backend base URL (default: `http://127.0.0.1:8000`)
 
-**Scope warning:** FAA incident reports are US reported wildlife strike records, not Indian airport incident records. Reporting is incomplete/voluntary. The dataset is not a complete census of all wildlife strikes. Raw incident counts are not exposure-adjusted risk; use compatible aircraft movement data if you want to compare exposure-adjusted rates.
+---
 
-**No synthetic data:** The notebooks do not create artificial wildlife incidents. The airport-month panel does create calendar rows for airport-month combinations with no matching report, with a strike count of zero to represent *no report in the collected source*. These rows are analytical panel construction, not observed zero-strike events. This distinction is explicitly documented in the data and notebook.
+## Model & Data Artifacts
 
-**Licensing:** Review the terms of each source before redistribution. OurAirports states that its data is public domain but is supplied without accuracy guarantees. Follow NASA/FAA source terms and citation practices. eBird/GBIF are not included in the automated collection pipeline; their separate access conditions should be reviewed before adding them.
+- `data/processed/cleaned_faa_strikes.csv` — `363,315` rows × `106` columns (`1990-01-02` to `2026-12-11`)
+- `data/processed/cleaned_airports.csv` — `86,582` rows × `21` columns (OurAirports)
+- `data/processed/airport_monthly_dataset.csv` — `1,250,748` rows × `26` columns (`2,817` airports × `444` months)
+- `models/risk_classifier.joblib` — Random Forest next-month reported-strike category (`High`, `Low`; `12` exact features)
+- `models/severity_classifier.joblib` — Binary `INDICATED_DAMAGE` model (**gated / research-only**; `POST /api/v1/models/damage-indication/predict` returns `403 SEVERITY_RELEASE_GATE_ACTIVE`)
 
-## Expected generated files
+---
 
-- `data/raw/`: original FAA archive/workbook and OurAirports CSV; optional NASA POWER JSON responses.
-- `data/processed/`: cleaned incident/airport tables and airport-month analytical panel.
-- `data/metadata/source_manifest.json`: source URLs, collection timestamps, checksums and collection method.
-- `reports/`: missing-value reports, quality summaries, findings template and visual outputs.
+## Known Limitations
 
-The ZIP intentionally does not include downloaded third-party datasets. Run Notebook 01 to collect the data independently and maintain a clear provenance trail.
+1. **Voluntary & U.S.-focused reporting:** FAA wildlife-strike records are not a complete census and are not validated for Indian or global airport operations.
+2. **Zero-report semantics:** Zeros in `airport_monthly_dataset.csv` mean no matching report in the collected FAA extract, not confirmed absence of strikes.
+3. **No exposure denominator:** Counts are not normalized by aircraft movements.
+4. **Severity model gate:** `severity_classifier.joblib` was trained with `LEAKAGE_COLS = []` and includes post-event outcome fields; operational prediction remains disabled.
+5. **Uncollected optional sources:** NASA POWER weather (`COLLECT_NASA_WEATHER = False`) and eBird/GBIF are not present and are reported honestly as unavailable. Global SHAP importance (`reports/shap_global_feature_importance.csv`) is served from Notebook 08.
