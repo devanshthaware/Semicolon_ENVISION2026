@@ -5,6 +5,7 @@ from app.services.data_service import DataService
 from app.services.forecast_service import ForecastService
 from app.services.hotspot_service import HotspotService
 from app.services.model_service import ModelService
+from app.services.weather_service import WeatherService
 
 
 class AppState:
@@ -13,6 +14,7 @@ class AppState:
         self.model_service = ModelService(settings)
         self.forecast_service = ForecastService(settings)
         self.hotspot_service = HotspotService(settings)
+        self.weather_service = WeatherService()
 
     def startup(self) -> None:
         self.data_service.load()

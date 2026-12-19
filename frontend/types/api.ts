@@ -242,3 +242,23 @@ export interface ModelsOverviewResponse {
     disclaimer: string;
   };
 }
+
+export interface LiveWeatherResponse {
+  airport_id: string;
+  available: boolean;
+  source: string;
+  icao_id?: string | null;
+  station_name?: string | null;
+  observation_time?: string | number | null;
+  temp_c?: number | null;
+  dewpoint_c?: number | null;
+  wind_dir_deg?: string | number | null;
+  wind_speed_kt?: number | null;
+  wind_gust_kt?: number | null;
+  visibility?: string | number | null;
+  altimeter_hpa?: number | null;
+  flight_category?: string | null;
+  raw_metar?: string | null;
+  reason?: string | null;
+  note: string;
+}

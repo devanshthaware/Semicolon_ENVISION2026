@@ -7,6 +7,7 @@ import type {
   ForecastResponse,
   HealthResponse,
   HotspotResponse,
+  LiveWeatherResponse,
   MetadataResponse,
   ModelsOverviewResponse,
   RiskPredictionResponse,
@@ -72,6 +73,10 @@ export const api = {
   getAirportDetail: (airportId: string) =>
     request<AirportDetailResponse>(
       `/api/v1/airports/${encodeURIComponent(airportId)}`
+    ),
+  getAirportWeather: (airportId: string) =>
+    request<LiveWeatherResponse>(
+      `/api/v1/airports/${encodeURIComponent(airportId)}/weather`
     ),
   getAirportHistory: (
     airportId: string,

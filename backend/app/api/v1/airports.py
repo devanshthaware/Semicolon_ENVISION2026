@@ -9,6 +9,7 @@ from app.schemas.api_schemas import (
     AirportDetailResponse,
     AirportHistoryResponse,
     AirportListResponse,
+    LiveWeatherResponse,
 )
 
 router = APIRouter(prefix="/api/v1/airports", tags=["Airports"])
@@ -60,3 +61,13 @@ def get_airport_history(
     if history is None:
         raise HTTPException(status_code=404, detail={"code": "AIRPORT_NOT_FOUND", "message": f"Unknown airport identifier: {airport_id}"})
     return AirportHistoryResponse(**history)
+
+
+@router.get("/{airport_id}/weather", response_model=LiveWeatherResponse)
+def get_airport_live_weather(airport_id: str) -> LiveWeatherResponse:
+    ds = app_state.data_service
+    if not ds.ready:
+        raise HTTPException(status_code=503, detail={"code": "DATA_UNAVAILABLE", "message": "Airport dataset not loaded."})
+    if ds.get_airport_detail(airport_id) is None:
+        raise HTTPException(status_code=404, detail={"code": "AIRPORT_NOT_FOUND", "message": f"Unknown airport identifier: {airport_id}"})
+    return LiveWeatherResponse(**app_state.weather_service.get_live_metar(airport_id))

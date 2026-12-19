@@ -153,3 +153,19 @@ def test_models_overview_shap_and_severity_gate(client: TestClient) -> None:
     sev_resp = client.post("/api/v1/models/damage-indication/predict", json={})
     assert sev_resp.status_code == 403
     assert sev_resp.json()["error"]["code"] == "SEVERITY_RELEASE_GATE_ACTIVE"
+
+
+def test_airport_live_weather_endpoint(client: TestClient) -> None:
+    w_zzzz = client.get("/api/v1/airports/ZZZZ/weather")
+    assert w_zzzz.status_code == 200
+    assert w_zzzz.json()["available"] is False
+
+    w_404 = client.get("/api/v1/airports/DOES_NOT_EXIST_999/weather")
+    assert w_404.status_code == 404
+
+    w_kden = client.get("/api/v1/airports/KDEN/weather")
+    assert w_kden.status_code == 200
+    body = w_kden.json()
+    assert body["airport_id"] == "KDEN"
+    assert "available" in body
+    assert "source" in body

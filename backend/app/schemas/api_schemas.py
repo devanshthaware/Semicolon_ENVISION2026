@@ -162,3 +162,23 @@ class ModelsOverviewResponse(BaseModel):
     risk_classifier: dict[str, Any]
     severity_classifier: dict[str, Any]
     shap_global: dict[str, Any]
+
+
+class LiveWeatherResponse(BaseModel):
+    airport_id: str
+    available: bool
+    source: str
+    icao_id: Optional[str] = None
+    station_name: Optional[str] = None
+    observation_time: Optional[Any] = None
+    temp_c: Optional[float] = None
+    dewpoint_c: Optional[float] = None
+    wind_dir_deg: Optional[Any] = None
+    wind_speed_kt: Optional[float] = None
+    wind_gust_kt: Optional[float] = None
+    visibility: Optional[Any] = None
+    altimeter_hpa: Optional[float] = None
+    flight_category: Optional[str] = None
+    raw_metar: Optional[str] = None
+    reason: Optional[str] = None
+    note: str
