@@ -14,11 +14,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowLeft, CloudSun, Cpu, MapPin } from "lucide-react";
+import { ArrowLeft, CloudSun, Cpu, MapPin, Plane, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
 import type {
   AirportDetailResponse,
   AirportHistoryResponse,
+  LiveTrafficResponse,
   LiveWeatherResponse,
   RiskPredictionResponse,
 } from "@/types/api";
@@ -36,6 +37,8 @@ function AirportDetailInner() {
   const [detail, setDetail] = useState<AirportDetailResponse | null>(null);
   const [history, setHistory] = useState<AirportHistoryResponse | null>(null);
   const [weather, setWeather] = useState<LiveWeatherResponse | null>(null);
+  const [traffic, setTraffic] = useState<LiveTrafficResponse | null>(null);
+  const [liveRefreshing, setLiveRefreshing] = useState(false);
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [risk, setRisk] = useState<RiskPredictionResponse | null>(null);
   const [riskError, setRiskError] = useState<string | null>(null);
@@ -58,10 +61,17 @@ function AirportDetailInner() {
       })
       .catch((e) => setError(e.message || "Failed to load airport details."));
 
-    api
-      .getAirportWeather(airportId)
-      .then(setWeather)
-      .catch(() => setWeather(null));
+    const fetchLiveFeeds = () => {
+      setLiveRefreshing(true);
+      Promise.all([
+        api.getAirportWeather(airportId).then(setWeather).catch(() => setWeather(null)),
+        api.getAirportTraffic(airportId).then(setTraffic).catch(() => setTraffic(null)),
+      ]).finally(() => setLiveRefreshing(false));
+    };
+
+    fetchLiveFeeds();
+    const interval = setInterval(fetchLiveFeeds, 60000);
+    return () => clearInterval(interval);
   }, [airportId]);
 
   useEffect(() => {
@@ -142,57 +152,113 @@ function AirportDetailInner() {
         </div>
       </div>
 
-      {/* Live Aviation Weather (METAR) */}
-      {weather && (
-        <div className="rounded-xl border border-slate-800/90 bg-[#0d1627] p-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <CloudSun className="h-4 w-4 text-cyan-400" />
-              <h3 className="text-sm font-semibold text-white">
-                Live Airfield Weather Context ({weather.source})
-              </h3>
+      {/* Live Aviation Telemetry (METAR + OpenSky ADS-B, auto-refreshes every 60s) */}
+      {(weather || traffic) && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-emerald-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="font-medium">Live Telemetry · Auto-refreshes every 60s</span>
             </div>
-            {weather.available && weather.flight_category && (
-              <span className="rounded bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 text-[11px] font-mono text-cyan-300">
-                Flight Cat: {weather.flight_category}
-              </span>
+            <button
+              type="button"
+              onClick={() => {
+                setLiveRefreshing(true);
+                Promise.all([
+                  api.getAirportWeather(airportId).then(setWeather).catch(() => {}),
+                  api.getAirportTraffic(airportId).then(setTraffic).catch(() => {}),
+                ]).finally(() => setLiveRefreshing(false));
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-200 hover:bg-slate-700"
+            >
+              <RefreshCw className={`h-3 w-3 ${liveRefreshing ? "animate-spin" : ""}`} /> Refresh Live
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {weather && (
+              <div className="rounded-xl border border-slate-800/90 bg-[#0d1627] p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CloudSun className="h-4 w-4 text-cyan-400" />
+                    <h3 className="text-sm font-semibold text-white">
+                      Live Airfield Weather ({weather.source})
+                    </h3>
+                  </div>
+                  {weather.available && weather.flight_category && (
+                    <span className="rounded bg-cyan-500/15 border border-cyan-500/30 px-2 py-0.5 text-[11px] font-mono text-cyan-300">
+                      {weather.flight_category}
+                    </span>
+                  )}
+                </div>
+                {weather.available ? (
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <p className="text-slate-400">Temp / Dewpoint</p>
+                      <p className="font-mono text-slate-200">
+                        {weather.temp_c ?? "—"}°C / {weather.dewpoint_c ?? "—"}°C
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-400">Wind</p>
+                      <p className="font-mono text-slate-200">
+                        {weather.wind_dir_deg ?? "—"}° @ {weather.wind_speed_kt ?? "—"} kt
+                        {weather.wind_gust_kt ? ` (G${weather.wind_gust_kt})` : ""}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-slate-400">Visibility</p>
+                      <p className="font-mono text-slate-200">{weather.visibility ?? "—"} SM</p>
+                    </div>
+                    <div>
+                      <p className="text-slate-400">Altimeter</p>
+                      <p className="font-mono text-slate-200">{weather.altimeter_hpa ?? "—"} hPa</p>
+                    </div>
+                    {weather.raw_metar && (
+                      <div className="col-span-2 rounded bg-slate-900/70 px-3 py-2 font-mono text-[11px] text-slate-300">
+                        {weather.raw_metar}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-400">Unavailable: {weather.reason}</p>
+                )}
+                <p className="mt-2 text-[11px] text-slate-500">{weather.note}</p>
+              </div>
+            )}
+
+            {traffic && (
+              <div className="rounded-xl border border-slate-800/90 bg-[#0d1627] p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Plane className="h-4 w-4 text-cyan-400" />
+                    <h3 className="text-sm font-semibold text-white">
+                      Live Airspace Activity ({traffic.source})
+                    </h3>
+                  </div>
+                </div>
+                {traffic.available ? (
+                  <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
+                    <div className="rounded-lg bg-slate-900/60 p-3">
+                      <p className="text-slate-400">Total Tracked</p>
+                      <p className="mt-1 text-xl font-bold text-white">{traffic.total_aircraft ?? 0}</p>
+                    </div>
+                    <div className="rounded-lg bg-slate-900/60 p-3">
+                      <p className="text-slate-400">Airborne</p>
+                      <p className="mt-1 text-xl font-bold text-cyan-300">{traffic.airborne_aircraft ?? 0}</p>
+                    </div>
+                    <div className="rounded-lg bg-slate-900/60 p-3">
+                      <p className="text-slate-400">On Ground</p>
+                      <p className="mt-1 text-xl font-bold text-slate-200">{traffic.on_ground_aircraft ?? 0}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-400">Unavailable: {traffic.reason}</p>
+                )}
+                <p className="mt-2 text-[11px] text-slate-500">{traffic.note}</p>
+              </div>
             )}
           </div>
-          {weather.available ? (
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-              <div>
-                <p className="text-slate-400">Temperature / Dewpoint</p>
-                <p className="font-mono text-slate-200">
-                  {weather.temp_c ?? "—"}°C / {weather.dewpoint_c ?? "—"}°C
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-400">Wind</p>
-                <p className="font-mono text-slate-200">
-                  {weather.wind_dir_deg ?? "—"}° @ {weather.wind_speed_kt ?? "—"} kt
-                  {weather.wind_gust_kt ? ` (G${weather.wind_gust_kt})` : ""}
-                </p>
-              </div>
-              <div>
-                <p className="text-slate-400">Visibility</p>
-                <p className="font-mono text-slate-200">{weather.visibility ?? "—"} SM</p>
-              </div>
-              <div>
-                <p className="text-slate-400">Altimeter</p>
-                <p className="font-mono text-slate-200">{weather.altimeter_hpa ?? "—"} hPa</p>
-              </div>
-              {weather.raw_metar && (
-                <div className="col-span-2 sm:col-span-4 rounded bg-slate-900/70 px-3 py-2 font-mono text-[11px] text-slate-300">
-                  {weather.raw_metar}
-                </div>
-              )}
-            </div>
-          ) : (
-            <p className="mt-2 text-xs text-slate-400">
-              Unavailable: {weather.reason}
-            </p>
-          )}
-          <p className="mt-2 text-[11px] text-slate-500">{weather.note}</p>
         </div>
       )}
 

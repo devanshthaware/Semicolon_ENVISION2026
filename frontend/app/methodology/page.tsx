@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { BookOpen, Database, ShieldCheck } from "lucide-react";
+import { BookOpen, Database, RefreshCw, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
-import type { MetadataResponse } from "@/types/api";
+import type { MetadataResponse, SyncStatusResponse } from "@/types/api";
 import { ErrorBanner, LoadingState } from "@/components/ui/States";
 
 export default function MethodologyPage() {
   const [meta, setMeta] = useState<MetadataResponse | null>(null);
+  const [sync, setSync] = useState<SyncStatusResponse | null>(null);
+  const [checkingSync, setCheckingSync] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -15,6 +17,7 @@ export default function MethodologyPage() {
       .getMetadata()
       .then(setMeta)
       .catch((e) => setError(e.message || "Failed to load methodology metadata."));
+    api.getSyncStatus().then(setSync).catch(() => {});
   }, []);
 
   if (error) return <ErrorBanner title="Methodology Unavailable" message={error} />;
@@ -100,6 +103,53 @@ export default function MethodologyPage() {
           ))}
         </ul>
       </section>
+
+      {/* Live Upstream Sync Status */}
+      {sync && (
+        <section className="rounded-xl border border-slate-800/90 bg-[#0d1627] p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-semibold text-white">Live Upstream Source Sync Status</h3>
+              <p className="text-xs text-slate-400">
+                Checked: {sync.checked_at_utc} · Sync CLI: <span className="font-mono text-slate-300">{sync.sync_command}</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCheckingSync(true);
+                api.getSyncStatus(true).then(setSync).finally(() => setCheckingSync(false));
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${checkingSync ? "animate-spin" : ""}`} /> Check Upstream
+            </button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
+            {Object.entries(sync.sources).map(([key, s]) => (
+              <div key={key} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3.5 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-semibold text-cyan-300">{key}</span>
+                  <span
+                    className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                      !s.reachable
+                        ? "bg-slate-800 text-slate-400"
+                        : s.update_available
+                        ? "bg-amber-950/50 text-amber-300 border border-amber-500/30"
+                        : "bg-emerald-950/50 text-emerald-300 border border-emerald-500/30"
+                    }`}
+                  >
+                    {!s.reachable ? "Unreachable" : s.update_available ? "Update Available" : "In Sync"}
+                  </span>
+                </div>
+                <p className="text-slate-400">
+                  Local: {s.local_size_bytes?.toLocaleString() ?? "—"} bytes · Remote: {s.remote_size_bytes?.toLocaleString() ?? "—"} bytes
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -7,10 +7,12 @@ import type {
   ForecastResponse,
   HealthResponse,
   HotspotResponse,
+  LiveTrafficResponse,
   LiveWeatherResponse,
   MetadataResponse,
   ModelsOverviewResponse,
   RiskPredictionResponse,
+  SyncStatusResponse,
 } from "@/types/api";
 
 const API_BASE =
@@ -78,6 +80,12 @@ export const api = {
     request<LiveWeatherResponse>(
       `/api/v1/airports/${encodeURIComponent(airportId)}/weather`
     ),
+  getAirportTraffic: (airportId: string) =>
+    request<LiveTrafficResponse>(
+      `/api/v1/airports/${encodeURIComponent(airportId)}/traffic`
+    ),
+  getSyncStatus: (force = false) =>
+    request<SyncStatusResponse>(`/api/v1/sync/status${force ? "?force=true" : ""}`),
   getAirportHistory: (
     airportId: string,
     fromMonth?: string,

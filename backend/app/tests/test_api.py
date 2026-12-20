@@ -169,3 +169,20 @@ def test_airport_live_weather_endpoint(client: TestClient) -> None:
     assert body["airport_id"] == "KDEN"
     assert "available" in body
     assert "source" in body
+
+
+def test_airport_live_traffic_and_sync_status(client: TestClient) -> None:
+    t_zzzz = client.get("/api/v1/airports/ZZZZ/traffic")
+    assert t_zzzz.status_code == 200
+    assert t_zzzz.json()["available"] is False
+
+    t_kden = client.get("/api/v1/airports/KDEN/traffic")
+    assert t_kden.status_code == 200
+    assert t_kden.json()["airport_id"] == "KDEN"
+    assert "available" in t_kden.json()
+
+    sync_resp = client.get("/api/v1/sync/status")
+    assert sync_resp.status_code == 200
+    sync_data = sync_resp.json()
+    assert "sources" in sync_data
+    assert "faa_wildlife_strikes" in sync_data["sources"]

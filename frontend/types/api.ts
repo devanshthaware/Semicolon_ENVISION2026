@@ -262,3 +262,34 @@ export interface LiveWeatherResponse {
   reason?: string | null;
   note: string;
 }
+
+export interface LiveTrafficResponse {
+  airport_id: string;
+  available: boolean;
+  source: string;
+  observed_at_unix?: number | null;
+  radius_deg?: number | null;
+  total_aircraft?: number | null;
+  airborne_aircraft?: number | null;
+  on_ground_aircraft?: number | null;
+  reason?: string | null;
+  note: string;
+}
+
+export interface SyncStatusResponse {
+  checked_at_utc: string;
+  any_update_available: boolean;
+  sources: Record<
+    string,
+    {
+      url: string;
+      reachable: boolean;
+      local_size_bytes: number | null;
+      remote_size_bytes: number | null;
+      local_downloaded_at_utc: string | null;
+      remote_last_modified: string | null;
+      update_available: boolean;
+    }
+  >;
+  sync_command: string;
+}

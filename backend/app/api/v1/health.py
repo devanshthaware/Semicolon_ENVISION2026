@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from app.core.config import settings
 from app.core.state import app_state
-from app.schemas.api_schemas import HealthResponse, MetadataResponse
+from app.schemas.api_schemas import HealthResponse, MetadataResponse, SyncStatusResponse
 
 router = APIRouter(tags=["Health & Metadata"])
 
@@ -74,3 +74,9 @@ def get_metadata() -> MetadataResponse:
             "Severity classifier (INDICATED_DAMAGE) is research-only pending post-event feature leakage audit.",
         ],
     )
+
+
+@router.get("/api/v1/sync/status", response_model=SyncStatusResponse)
+def get_sync_status(force: bool = Query(default=False)) -> SyncStatusResponse:
+    ds = app_state.data_service
+    return SyncStatusResponse(**app_state.sync_service.check_upstream(ds.source_manifest, force=force))

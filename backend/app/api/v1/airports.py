@@ -9,6 +9,7 @@ from app.schemas.api_schemas import (
     AirportDetailResponse,
     AirportHistoryResponse,
     AirportListResponse,
+    LiveTrafficResponse,
     LiveWeatherResponse,
 )
 
@@ -71,3 +72,21 @@ def get_airport_live_weather(airport_id: str) -> LiveWeatherResponse:
     if ds.get_airport_detail(airport_id) is None:
         raise HTTPException(status_code=404, detail={"code": "AIRPORT_NOT_FOUND", "message": f"Unknown airport identifier: {airport_id}"})
     return LiveWeatherResponse(**app_state.weather_service.get_live_metar(airport_id))
+
+
+@router.get("/{airport_id}/traffic", response_model=LiveTrafficResponse)
+def get_airport_live_traffic(airport_id: str) -> LiveTrafficResponse:
+    ds = app_state.data_service
+    if not ds.ready:
+        raise HTTPException(status_code=503, detail={"code": "DATA_UNAVAILABLE", "message": "Airport dataset not loaded."})
+    detail = ds.get_airport_detail(airport_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail={"code": "AIRPORT_NOT_FOUND", "message": f"Unknown airport identifier: {airport_id}"})
+    airport = detail["airport"]
+    return LiveTrafficResponse(
+        **app_state.traffic_service.get_live_airspace(
+            airport_id,
+            latitude=airport.get("latitude"),
+            longitude=airport.get("longitude"),
+        )
+    )

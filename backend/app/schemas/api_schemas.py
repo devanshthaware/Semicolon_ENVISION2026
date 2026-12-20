@@ -182,3 +182,23 @@ class LiveWeatherResponse(BaseModel):
     raw_metar: Optional[str] = None
     reason: Optional[str] = None
     note: str
+
+
+class LiveTrafficResponse(BaseModel):
+    airport_id: str
+    available: bool
+    source: str
+    observed_at_unix: Optional[int] = None
+    radius_deg: Optional[float] = None
+    total_aircraft: Optional[int] = None
+    airborne_aircraft: Optional[int] = None
+    on_ground_aircraft: Optional[int] = None
+    reason: Optional[str] = None
+    note: str
+
+
+class SyncStatusResponse(BaseModel):
+    checked_at_utc: str
+    any_update_available: bool
+    sources: dict[str, Any]
+    sync_command: str
