@@ -1,9 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { HotspotClusterItem } from "@/types/api";
-import { MapView, useMapInstance } from "@/components/ui/map";
+import {
+  AVIATION_DARK_STYLE,
+  MapView,
+  OSM_RASTER_STYLE,
+  useMapInstance,
+} from "@/components/ui/map";
 
 const SOURCE_ID = "dbscan-clusters";
 const LAYER_ID = "dbscan-circles";
@@ -65,9 +70,9 @@ function ClusterLayer({
         paint: {
           "circle-radius": ["get", "radius"],
           "circle-color": ["get", "color"],
-          "circle-opacity": 0.72,
-          "circle-stroke-width": 1,
-          "circle-stroke-color": "#0f172a",
+          "circle-opacity": 0.78,
+          "circle-stroke-width": 1.2,
+          "circle-stroke-color": "#09111f",
         },
       });
 
@@ -87,7 +92,6 @@ function ClusterLayer({
       const popup = new maplibregl.Popup({
         closeButton: false,
         closeOnClick: false,
-        className: "aeroguard-map-popup",
       });
 
       map.on("mouseenter", LAYER_ID, (e) => {
@@ -127,7 +131,7 @@ function ClusterLayer({
       const src = map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource;
       src.setData(geojson);
     }
-  }, [map, loaded, geojson, onSelectCluster]);
+  }, [map, loaded, geojson, onSelectCluster, selectedCluster]);
 
   useEffect(() => {
     if (!map || !loaded || !map.getLayer(SELECTED_LAYER_ID)) return;
@@ -150,13 +154,41 @@ export function HotspotMap({
   selectedCluster: HotspotClusterItem | null;
   onSelectCluster: (cluster: HotspotClusterItem) => void;
 }) {
+  const [basemap, setBasemap] = useState<"vector" | "osm">("vector");
+
   return (
-    <MapView className="h-[520px] w-full rounded-xl border border-slate-800">
-      <ClusterLayer
-        clusters={clusters}
-        selectedCluster={selectedCluster}
-        onSelectCluster={onSelectCluster}
-      />
-    </MapView>
+    <div className="relative">
+      <div className="absolute left-12 top-2.5 z-10 flex gap-1 rounded-lg border border-slate-700 bg-slate-900/90 p-1 text-[11px]">
+        <button
+          type="button"
+          onClick={() => setBasemap("vector")}
+          className={`rounded px-2 py-1 font-medium ${
+            basemap === "vector" ? "bg-cyan-500/20 text-cyan-300" : "text-slate-300 hover:text-white"
+          }`}
+        >
+          Dark Vector
+        </button>
+        <button
+          type="button"
+          onClick={() => setBasemap("osm")}
+          className={`rounded px-2 py-1 font-medium ${
+            basemap === "osm" ? "bg-cyan-500/20 text-cyan-300" : "text-slate-300 hover:text-white"
+          }`}
+        >
+          OpenStreetMap
+        </button>
+      </div>
+
+      <MapView
+        className="h-[520px] w-full rounded-xl border border-slate-800"
+        mapStyle={basemap === "vector" ? AVIATION_DARK_STYLE : OSM_RASTER_STYLE}
+      >
+        <ClusterLayer
+          clusters={clusters}
+          selectedCluster={selectedCluster}
+          onSelectCluster={onSelectCluster}
+        />
+      </MapView>
+    </div>
   );
 }
