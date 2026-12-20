@@ -293,3 +293,22 @@ export interface SyncStatusResponse {
   >;
   sync_command: string;
 }
+
+export interface LiveHubsResponse {
+  data_version: number;
+  last_loaded_utc: string | null;
+  hubs: Array<{
+    airport_id: string;
+    airport_name: string;
+    latitude: number;
+    longitude: number;
+    total_reported_strikes: number;
+    weather: LiveWeatherResponse;
+    traffic: LiveTrafficResponse;
+  }>;
+  sensors: {
+    connected_sensor_airports: string[];
+    sensors_active: boolean;
+    recent_detections: Array<Record<string, unknown>>;
+  };
+}

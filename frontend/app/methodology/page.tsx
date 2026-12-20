@@ -10,6 +10,7 @@ export default function MethodologyPage() {
   const [meta, setMeta] = useState<MetadataResponse | null>(null);
   const [sync, setSync] = useState<SyncStatusResponse | null>(null);
   const [checkingSync, setCheckingSync] = useState(false);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -114,17 +115,34 @@ export default function MethodologyPage() {
                 Checked: {sync.checked_at_utc} · Sync CLI: <span className="font-mono text-slate-300">{sync.sync_command}</span>
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setCheckingSync(true);
-                api.getSyncStatus(true).then(setSync).finally(() => setCheckingSync(false));
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${checkingSync ? "animate-spin" : ""}`} /> Check Upstream
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCheckingSync(true);
+                  api.getSyncStatus(true).then(setSync).finally(() => setCheckingSync(false));
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${checkingSync ? "animate-spin" : ""}`} /> Check Upstream
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCheckingSync(true);
+                  api
+                    .triggerLiveSync(false)
+                    .then((res) => setSyncMsg(res.message))
+                    .catch((e) => setSyncMsg(e.message))
+                    .finally(() => setCheckingSync(false));
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/25"
+              >
+                Sync &amp; Hot-Reload
+              </button>
+            </div>
           </div>
+          {syncMsg && <p className="text-xs text-cyan-300">{syncMsg}</p>}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
             {Object.entries(sync.sources).map(([key, s]) => (
               <div key={key} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3.5 space-y-1">

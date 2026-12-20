@@ -5,6 +5,7 @@ from app.services.data_service import DataService
 from app.services.forecast_service import ForecastService
 from app.services.hotspot_service import HotspotService
 from app.services.model_service import ModelService
+from app.services.realtime_hub import RealtimeHub
 from app.services.sync_service import SyncService
 from app.services.traffic_service import TrafficService
 from app.services.weather_service import WeatherService
@@ -19,6 +20,7 @@ class AppState:
         self.weather_service = WeatherService()
         self.traffic_service = TrafficService()
         self.sync_service = SyncService(settings)
+        self.realtime_hub = RealtimeHub()
 
     def startup(self) -> None:
         self.data_service.load()

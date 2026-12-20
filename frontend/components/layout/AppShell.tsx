@@ -15,7 +15,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, API_BASE } from "@/lib/api";
 import type { HealthResponse } from "@/types/api";
 
 const NAV_ITEMS = [
@@ -61,6 +61,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [apiDown, setApiDown] = useState(false);
+  const [sseConnected, setSseConnected] = useState(false);
+  const [dataVersion, setDataVersion] = useState<number>(1);
 
   useEffect(() => {
     api
@@ -70,6 +72,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setApiDown(false);
       })
       .catch(() => setApiDown(true));
+
+    const es = new EventSource(`${API_BASE}/api/v1/stream/events`);
+    es.addEventListener("connected", (evt) => {
+      setSseConnected(true);
+      setApiDown(false);
+      try {
+        const parsed = JSON.parse((evt as MessageEvent).data);
+        if (parsed?.data_version) setDataVersion(parsed.data_version);
+      } catch {}
+    });
+    es.addEventListener("heartbeat", (evt) => {
+      setSseConnected(true);
+      try {
+        const parsed = JSON.parse((evt as MessageEvent).data);
+        if (parsed?.data_version) setDataVersion(parsed.data_version);
+      } catch {}
+    });
+    es.addEventListener("data_reloaded", () => {
+      api.getHealth().then(setHealth).catch(() => {});
+    });
+    es.onerror = () => {
+      setSseConnected(false);
+    };
+    return () => es.close();
   }, []);
 
   const navContent = (
@@ -177,7 +203,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   apiDown ? "bg-red-400" : "bg-emerald-400"
                 }`}
               />
-              {apiDown ? "Backend Unreachable" : "Data: 1990-01-02 to 2026-12-11"}
+              {apiDown
+                ? "Backend Unreachable"
+                : sseConnected
+                ? `Live SSE · Data v${dataVersion} (1990–2026)`
+                : "Data: 1990-01-02 to 2026-12-11"}
             </span>
           </div>
         </header>

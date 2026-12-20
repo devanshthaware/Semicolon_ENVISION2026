@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -7,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import analytics, airports, dashboard, health, models, predictions
+from app.api.v1 import analytics, airports, dashboard, health, models, predictions, realtime
 from app.core.config import settings
 from app.core.state import app_state
 
@@ -18,11 +19,25 @@ logging.basicConfig(
 logger = logging.getLogger("aeroguard.main")
 
 
+async def _periodic_sync_loop() -> None:
+    interval = max(60, settings.auto_sync_interval_sec)
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            res = await asyncio.to_thread(app_state.sync_service.run_refresh_sync, app_state.data_service, False)
+            if res.get("rebuilt"):
+                await app_state.realtime_hub.publish("data_reloaded", res)
+        except Exception as exc:
+            logger.warning("Periodic background sync check failed: %s", type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     logger.info("Starting AeroGuard AI API (project_root=%s)", settings.project_root)
     app_state.startup()
+    sync_task = asyncio.create_task(_periodic_sync_loop())
     yield
+    sync_task.cancel()
     logger.info("Shutting down AeroGuard AI API")
 
 
@@ -75,3 +90,4 @@ app.include_router(airports.router)
 app.include_router(predictions.router)
 app.include_router(analytics.router)
 app.include_router(models.router)
+app.include_router(realtime.router)

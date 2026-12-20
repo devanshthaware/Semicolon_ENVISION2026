@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -18,6 +20,7 @@ class DataService:
 
     def __init__(self, cfg: Settings = settings) -> None:
         self.cfg = cfg
+        self._lock = threading.RLock()
         self.panel_df: Optional[pd.DataFrame] = None
         self.airports_summary_df: Optional[pd.DataFrame] = None
         self.source_manifest: dict[str, Any] = {}
@@ -32,6 +35,8 @@ class DataService:
         self.overview_metrics: dict[str, Any] = {}
         self.monthly_panel_totals: list[dict[str, Any]] = []
         self.available_reports: list[str] = []
+        self.last_loaded_utc: Optional[str] = None
+        self.data_version: int = 0
         self.ready: bool = False
         self.errors: list[str] = []
 
@@ -81,21 +86,44 @@ class DataService:
         df["MONTH_START"] = df["MONTH_START"].astype(str).str.strip()
         df["MONTH_KEY"] = df["MONTH_START"].str.slice(0, 7)
 
-        self.panel_df = df
-        self._build_airport_summary(df)
-        self.monthly_panel_totals = (
-            df.groupby("MONTH_KEY", as_index=False)["REPORTED_STRIKE_COUNT"]
-            .sum()
-            .sort_values("MONTH_KEY")
-            .rename(columns={"MONTH_KEY": "month", "REPORTED_STRIKE_COUNT": "reported_strikes"})
-            .to_dict(orient="records")
-        )
-        self.ready = True
+        with self._lock:
+            self.panel_df = df
+            self._build_airport_summary(df)
+            self.monthly_panel_totals = (
+                df.groupby("MONTH_KEY", as_index=False)["REPORTED_STRIKE_COUNT"]
+                .sum()
+                .sort_values("MONTH_KEY")
+                .rename(columns={"MONTH_KEY": "month", "REPORTED_STRIKE_COUNT": "reported_strikes"})
+                .to_dict(orient="records")
+            )
+            self.last_loaded_utc = datetime.now(timezone.utc).isoformat()
+            self.data_version += 1
+            self.ready = True
         logger.info(
-            "DataService ready: %d panel rows, %d airports",
+            "DataService ready (v%d): %d panel rows, %d airports",
+            self.data_version,
             len(df),
             len(self.airports_summary_df) if self.airports_summary_df is not None else 0,
         )
+
+    def get_top_hubs(self, limit: int = 5) -> list[dict[str, Any]]:
+        with self._lock:
+            if self.airports_summary_df is None:
+                return []
+            valid = self.airports_summary_df.loc[
+                (self.airports_summary_df["AIRPORT_ID"] != "ZZZZ")
+                & self.airports_summary_df["coordinate_matched"]
+            ].head(limit)
+            return [
+                {
+                    "airport_id": str(r["AIRPORT_ID"]),
+                    "airport_name": str(r["airport_name"] or r["faa_airport_name"] or r["AIRPORT_ID"]),
+                    "latitude": float(r["latitude"]),
+                    "longitude": float(r["longitude"]),
+                    "total_reported_strikes": int(r["total_reported_strikes"]),
+                }
+                for _, r in valid.iterrows()
+            ]
 
     def _load_csv_records(self, path: Path, limit: Optional[int] = None) -> list[dict[str, Any]]:
         if not path.exists():

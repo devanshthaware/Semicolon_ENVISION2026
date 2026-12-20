@@ -7,6 +7,7 @@ import type {
   ForecastResponse,
   HealthResponse,
   HotspotResponse,
+  LiveHubsResponse,
   LiveTrafficResponse,
   LiveWeatherResponse,
   MetadataResponse,
@@ -15,7 +16,7 @@ import type {
   SyncStatusResponse,
 } from "@/types/api";
 
-const API_BASE =
+export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ||
   "http://127.0.0.1:8000";
 
@@ -86,6 +87,15 @@ export const api = {
     ),
   getSyncStatus: (force = false) =>
     request<SyncStatusResponse>(`/api/v1/sync/status${force ? "?force=true" : ""}`),
+  getLiveHubs: () => request<LiveHubsResponse>("/api/v1/live/hubs"),
+  triggerLiveSync: async (force = false) => {
+    const res = await fetch(`${API_BASE}/api/v1/sync/run?force=${force}`, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) throw new ApiError(res.status, "SYNC_ERROR", "Failed to schedule sync.");
+    return (await res.json()) as { status: string; message: string };
+  },
   getAirportHistory: (
     airportId: string,
     fromMonth?: string,

@@ -186,3 +186,27 @@ def test_airport_live_traffic_and_sync_status(client: TestClient) -> None:
     sync_data = sync_resp.json()
     assert "sources" in sync_data
     assert "faa_wildlife_strikes" in sync_data["sources"]
+
+
+def test_realtime_hubs_sse_and_sensors(client: TestClient) -> None:
+    hubs_resp = client.get("/api/v1/live/hubs")
+    assert hubs_resp.status_code == 200
+    hubs_data = hubs_resp.json()
+    assert len(hubs_data["hubs"]) == 5
+    assert hubs_data["data_version"] >= 1
+
+    # Sensor ingestion validates airport and payload
+    bad_sensor = client.post(
+        "/api/v1/sensors/UNKNOWN_999/detections",
+        json={"sensor_type": "avian_radar", "sensor_id": "RADAR-01"},
+    )
+    assert bad_sensor.status_code == 404
+
+    with client.stream("GET", "/api/v1/stream/events") as stream:
+        assert stream.status_code == 200
+        first_chunk = ""
+        for line in stream.iter_lines():
+            first_chunk += line + "\n"
+            if "data_version" in line:
+                break
+        assert "event: connected" in first_chunk

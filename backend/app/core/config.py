@@ -38,6 +38,12 @@ class Settings(BaseModel):
     load_severity_model: bool = Field(
         default_factory=lambda: os.getenv("AEROGUARD_LOAD_SEVERITY_MODEL", "true").lower() == "true"
     )
+    auto_sync_interval_sec: int = Field(
+        default_factory=lambda: int(os.getenv("AEROGUARD_AUTO_SYNC_INTERVAL_SEC", "3600"))
+    )
+    sensor_api_key: str = Field(
+        default_factory=lambda: os.getenv("AEROGUARD_SENSOR_API_KEY", "")
+    )
 
     @property
     def data_raw_dir(self) -> Path:

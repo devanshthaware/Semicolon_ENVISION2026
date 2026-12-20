@@ -13,9 +13,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ArrowRight, Database, FileText, MapPin, PlaneTakeoff, Cpu, Calendar } from "lucide-react";
-import { api } from "@/lib/api";
-import type { DashboardSummaryResponse } from "@/types/api";
+import { ArrowRight, CloudSun, Database, FileText, MapPin, Plane, PlaneTakeoff, Cpu, Calendar, Radio } from "lucide-react";
+import { api, API_BASE } from "@/lib/api";
+import type { DashboardSummaryResponse, LiveHubsResponse } from "@/types/api";
 import { DisclaimerBanner, ErrorBanner, LoadingState } from "@/components/ui/States";
 
 function KpiCard({
@@ -43,13 +43,33 @@ function KpiCard({
 
 export default function OverviewPage() {
   const [data, setData] = useState<DashboardSummaryResponse | null>(null);
+  const [liveHubs, setLiveHubs] = useState<LiveHubsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api
-      .getDashboardSummary()
-      .then(setData)
-      .catch((e) => setError(e.message || "Failed to load dashboard summary."));
+    const loadAll = () => {
+      api
+        .getDashboardSummary()
+        .then(setData)
+        .catch((e) => setError(e.message || "Failed to load dashboard summary."));
+      api.getLiveHubs().then(setLiveHubs).catch(() => {});
+    };
+
+    loadAll();
+    const interval = setInterval(() => {
+      api.getLiveHubs().then(setLiveHubs).catch(() => {});
+    }, 60000);
+
+    const es = new EventSource(`${API_BASE}/api/v1/stream/events`);
+    es.addEventListener("data_reloaded", loadAll);
+    es.addEventListener("sensor_detection", () => {
+      api.getLiveHubs().then(setLiveHubs).catch(() => {});
+    });
+
+    return () => {
+      clearInterval(interval);
+      es.close();
+    };
   }, []);
 
   if (error) return <ErrorBanner title="Dashboard Unavailable" message={error} />;
@@ -83,6 +103,57 @@ export default function OverviewPage() {
       </div>
 
       <DisclaimerBanner text={data.count_interpretation} />
+
+      {/* Live Hub Operations Strip */}
+      {liveHubs && (
+        <section className="rounded-xl border border-emerald-500/25 bg-[#0d1627] p-4 space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-xs text-emerald-300">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="font-semibold">Live Airfield Operations Context (NOAA METAR + OpenSky ADS-B)</span>
+              <span className="text-slate-400 font-normal">· Refreshes every 60s</span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px]">
+              <Radio className={`h-3.5 w-3.5 ${liveHubs.sensors.sensors_active ? "text-emerald-400" : "text-slate-500"}`} />
+              <span className="text-slate-400">
+                {liveHubs.sensors.sensors_active
+                  ? `Active Sensor Feeds: ${liveHubs.sensors.connected_sensor_airports.join(", ")}`
+                  : "Physical Bird Radar / CV Sensors: Not Connected"}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {liveHubs.hubs.map((hub) => (
+              <Link
+                key={hub.airport_id}
+                href={`/airports/${encodeURIComponent(hub.airport_id)}`}
+                className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 hover:border-cyan-500/40 transition-colors"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold text-cyan-300">{hub.airport_id}</span>
+                  {hub.weather.available && hub.weather.flight_category && (
+                    <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-mono text-cyan-300">
+                      {hub.weather.flight_category}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 truncate text-[11px] text-slate-300">{hub.airport_name}</p>
+                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                  <span className="inline-flex items-center gap-1">
+                    <CloudSun className="h-3 w-3 text-cyan-400" />
+                    {hub.weather.available ? `${hub.weather.temp_c ?? "—"}°C` : "No METAR"}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Plane className="h-3 w-3 text-emerald-400" />
+                    {hub.traffic.available ? `${hub.traffic.airborne_aircraft ?? 0} air` : "ADS-B N/A"}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <KpiCard

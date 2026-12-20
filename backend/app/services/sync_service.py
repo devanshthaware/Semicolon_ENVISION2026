@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -8,6 +9,7 @@ from typing import Any
 import httpx
 
 from app.core.config import Settings, settings
+from app.services.pipeline_refresh import run_authentic_refresh
 
 logger = logging.getLogger("aeroguard.sync")
 
@@ -25,6 +27,26 @@ class SyncService:
         self.ttl_seconds = ttl_seconds
         self._last_checked_ts: float = 0.0
         self._last_result: dict[str, Any] = {}
+        self._sync_lock = threading.Lock()
+        self.sync_in_progress: bool = False
+        self.last_sync_run_utc: str | None = None
+        self.last_sync_result: dict[str, Any] | None = None
+
+    def run_refresh_sync(self, data_service: Any, force_download: bool = False) -> dict[str, Any]:
+        if not self._sync_lock.acquire(blocking=False):
+            return {"status": "already_running", "message": "A source sync job is already in progress."}
+        try:
+            self.sync_in_progress = True
+            res = run_authentic_refresh(self.cfg, force_download=force_download)
+            if res.get("rebuilt"):
+                data_service.load()
+                self._last_checked_ts = 0.0
+            self.last_sync_run_utc = datetime.now(timezone.utc).isoformat()
+            self.last_sync_result = res
+            return {"status": "completed", "data_version": data_service.data_version, **res}
+        finally:
+            self.sync_in_progress = False
+            self._sync_lock.release()
 
     def check_upstream(self, manifest: dict[str, Any], force: bool = False) -> dict[str, Any]:
         now = time.time()
